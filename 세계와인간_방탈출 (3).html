@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>탈출: 세계와 인간 탐구실</title>
+<style>
+  :root{
+    --bg:#161a24;
+    --panel:#1e2433;
+    --panel-line:#333c52;
+    --gold:#c9a227;
+    --gold-dim:#7a6420;
+    --teal:#3fa88f;
+    --cream:#ece7d8;
+    --muted:#8b8f9e;
+    --red:#c0503f;
+    --mono: 'Consolas','SFMono-Regular','Liberation Mono',monospace;
+    --serif: Georgia,'Nanum Myeongjo',serif;
+    --sans: -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--cream);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--panel-line);
+  }
+  .title{
+    font-family:var(--serif);
+    font-size:20px;
+    letter-spacing:0.5px;
+    color:var(--gold);
+    margin:0;
+  }
+  .timer{
+    font-family:var(--mono);
+    font-size:15px;
+    color:var(--muted);
+    letter-spacing:1px;
+  }
+  .dials{
+    display:flex;
+    gap:8px;
+    margin-bottom:26px;
+  }
+  .dial{
+    flex:1;
+    height:6px;
+    border-radius:3px;
+    background:var(--panel-line);
+    transition:background .4s ease;
+  }
+  .dial.done{background:var(--gold);}
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:6px;
+    padding:22px 20px;
+    margin-bottom:16px;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--gold);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin:0 0 8px;
+  }
+  .question{
+    font-family:var(--serif);
+    font-size:18px;
+    line-height:1.6;
+    margin:0 0 16px;
+  }
+  .sub{
+    font-size:14px;
+    color:var(--muted);
+    line-height:1.6;
+    margin:0 0 18px;
+  }
+
+  .input-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  input[type=text]{
+    flex:1;
+    background:#12151e;
+    border:1px solid var(--panel-line);
+    color:var(--cream);
+    font-family:var(--mono);
+    font-size:16px;
+    padding:10px 12px;
+    border-radius:4px;
+    letter-spacing:1px;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--gold);}
+  button{
+    background:transparent;
+    border:1px solid var(--gold-dim);
+    color:var(--gold);
+    font-family:var(--sans);
+    font-size:14px;
+    font-weight:500;
+    padding:10px 18px;
+    border-radius:4px;
+    cursor:pointer;
+    transition:background .2s;
+  }
+  button:hover{background:rgba(201,162,39,0.12);}
+  button.ghost{border-color:var(--panel-line);color:var(--muted);}
+  button.wide{width:100%;padding:13px;font-size:15px;}
+
+  .feedback{
+    font-family:var(--mono);
+    font-size:13px;
+    min-height:20px;
+    margin-top:4px;
+  }
+  .feedback.wrong{color:var(--red);}
+  .feedback.right{color:var(--teal);}
+
+  .hint{
+    display:none;
+    font-size:13px;
+    color:var(--muted);
+    background:#12151e;
+    border-left:2px solid var(--gold-dim);
+    padding:10px 12px;
+    margin-top:12px;
+    border-radius:0 4px 4px 0;
+  }
+  .hint.show{display:block;}
+
+  .code-frag{
+    font-family:var(--mono);
+    font-size:22px;
+    letter-spacing:6px;
+    color:var(--teal);
+    text-align:center;
+    padding:14px;
+    background:#12151e;
+    border-radius:4px;
+    margin-top:14px;
+    display:none;
+  }
+  .code-frag.show{display:block;}
+
+  .shake{animation:shake .35s;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-6px);}
+    75%{transform:translateX(6px);}
+  }
+
+  .vault{text-align:center;padding:10px 0 6px;}
+  .vault-code-display{
+    font-family:var(--mono);
+    font-size:24px;
+    letter-spacing:6px;
+    color:var(--gold);
+    margin:16px 0 22px;
+  }
+  .door-wrap{
+    position:relative;
+    height:220px;
+    margin:0 0 22px;
+    overflow:hidden;
+    border-radius:6px;
+    background:#0d0f16;
+    border:1px solid var(--panel-line);
+  }
+  .door{
+    position:absolute;
+    top:0;bottom:0;
+    width:50%;
+    background:linear-gradient(180deg,#2a3145,#1a1f2e);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform 1.1s cubic-bezier(.7,0,.3,1);
+  }
+  .door.left{left:0;border-right:1px solid var(--gold-dim);}
+  .door.right{right:0;border-left:1px solid var(--gold-dim);}
+  .door-ring{
+    width:34px;height:34px;
+    border:3px solid var(--gold);
+    border-radius:50%;
+  }
+  .door.open.left{transform:translateX(-100%);}
+  .door.open.right{transform:translateX(100%);}
+  .success-msg{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    font-family:var(--serif);
+    font-size:19px;
+    color:var(--gold);
+    opacity:0;
+    transition:opacity .6s ease .8s;
+  }
+  .success-msg.show{opacity:1;}
+  .snack-icon{width:72px;height:72px;}
+  .reward-note{
+    font-family:var(--sans);
+    font-size:13px;
+    color:var(--teal);
+    font-weight:500;
+  }
+
+  .final-list{
+    text-align:left;
+    font-size:14px;
+    color:var(--muted);
+    line-height:1.9;
+    margin-top:18px;
+  }
+  .final-list b{color:var(--cream);font-weight:500;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <p class="title">탈출 : 세계와 인간 탐구실</p>
+    <div class="timer" id="timer">00:00</div>
+  </div>
+
+  <div class="dials" id="dials"></div>
+
+  <!-- 인트로 -->
+  <div class="screen active" id="screen-intro">
+    <div class="card">
+      <p class="eyebrow">Briefing</p>
+      <p class="question">세계와 인간 탐구실에 갇혔다</p>
+      <p class="sub">
+        문을 열려면 5개의 잠금장치를 순서대로 해제해야 한다.<br>
+        각 문제를 풀면 2자리 암호 조각을 얻는다. 조각을 모두 모으면 마지막 금고를 열 수 있다.<br>
+        행복, 자연환경, 기후, 문화와 문화권 단원 내용을 떠올리며 풀어보자.
+      </p>
+      <button class="wide" onclick="goTo(1)">탐구실 입장하기</button>
+    </div>
+  </div>
+
+  <!-- 단계 1: 행복의 조건 -->
+  <div class="screen" id="screen-1" data-stage="0">
+    <div class="card">
+      <p class="eyebrow">Lock 01 · 행복한 삶</p>
+      <p class="question">진정한 행복을 실현하기 위해서는 여러 조건이 필요하다.</p>
+      <p class="sub">그중 깨끗한 자연환경, 쾌적한 주거환경 등 인간이 살아가는 삶의 터전으로서의 환경을 의미하는 조건을 무엇이라 하는가? (한글 4글자)</p>
+      <div class="input-row">
+        <input type="text" id="answer-0" placeholder="답을 입력하세요">
+        <button onclick="checkAnswer(0)">확인</button>
+      </div>
+      <p class="feedback" id="feedback-0"></p>
+      <button class="ghost" onclick="toggleHint(0)">힌트 보기</button>
+      <p class="hint" id="hint-0">'정'착하여 '주'거한다는 뜻의 두 글자 + '환경'을 붙인 단어입니다.</p>
+      <div class="code-frag" id="code-0">07</div>
+    </div>
+  </div>
+
+  <!-- 단계 2: 자연환경 (지형) -->
+  <div class="screen" id="screen-2" data-stage="1">
+    <div class="card">
+      <p class="eyebrow">Lock 02 · 자연환경과 지형</p>
+      <p class="question">태평양 연안을 따라 여러 개의 판이 만나는 지역에서는 지진과 화산 활동이 특히 활발하게 나타난다.</p>
+      <p class="sub">이처럼 태평양을 둥글게 둘러싸며 지진·화산 활동이 활발한 지형대를 무엇이라 하는가? ('불의 고리'라고도 불림, 한글로 입력)</p>
+      <div class="input-row">
+        <input type="text" id="answer-1" placeholder="답을 입력하세요">
+        <button onclick="checkAnswer(1)">확인</button>
+      </div>
+      <p class="feedback" id="feedback-1"></p>
+      <button class="ghost" onclick="toggleHint(1)">힌트 보기</button>
+      <p class="hint" id="hint-1">'환(고리) + 태평양 + 조산대(산이 만들어지는 지대)'가 합쳐진 단어입니다.</p>
+      <div class="code-frag" id="code-1">16</div>
+    </div>
+  </div>
+
+  <!-- 단계 3: 기후 -->
+  <div class="screen" id="screen-3" data-stage="2">
+    <div class="card">
+      <p class="eyebrow">Lock 03 · 세계의 기후</p>
+      <p class="question">적도 부근에 나타나는 이 기후 지역은 연중 기온이 높고 강수량이 매우 많으며, 매일 오후 스콜이라 불리는 강한 소나기가 내린다.</p>
+      <p class="sub">이 기후의 이름은 무엇인가? (한글로 입력)</p>
+      <div class="input-row">
+        <input type="text" id="answer-2" placeholder="답을 입력하세요">
+        <button onclick="checkAnswer(2)">확인</button>
+      </div>
+      <p class="feedback" id="feedback-2"></p>
+      <button class="ghost" onclick="toggleHint(2)">힌트 보기</button>
+      <p class="hint" id="hint-2">아마존, 콩고 분지 등에서 나타나며 '열대 ○○○ 기후'라고 부릅니다.</p>
+      <div class="code-frag" id="code-2">23</div>
+    </div>
+  </div>
+
+  <!-- 단계 4: 기후에 따른 생활양식 -->
+  <div class="screen" id="screen-4" data-stage="3">
+    <div class="card">
+      <p class="eyebrow">Lock 04 · 기후와 생활양식</p>
+      <p class="question">고온다습한 기후 지역에서는 지면의 열기와 습기, 해충을 피하고 통풍이 잘 되도록 바닥을 지면에서 띄워 기둥 위에 짓는 가옥이 발달하였다.</p>
+      <p class="sub">이러한 가옥 형태를 무엇이라 하는가? (한글 3글자)</p>
+      <div class="input-row">
+        <input type="text" id="answer-3" placeholder="답을 입력하세요">
+        <button onclick="checkAnswer(3)">확인</button>
+      </div>
+      <p class="feedback" id="feedback-3"></p>
+      <button class="ghost" onclick="toggleHint(3)">힌트 보기</button>
+      <p class="hint" id="hint-3">'높을 고(高), 평상 상(床)'을 써서 '○○가옥'이라고 부릅니다.</p>
+      <div class="code-frag" id="code-3">11</div>
+    </div>
+  </div>
+
+  <!-- 단계 5: 문화와 문화권 -->
+  <div class="screen" id="screen-5" data-stage="4">
+    <div class="card">
+      <p class="eyebrow">Lock 05 · 문화와 문화권</p>
+      <p class="question">문화권은 자연환경뿐 아니라 한 지역 주민들이 공유하는 믿음 체계에 따라서도 구분된다.</p>
+      <p class="sub">이슬람 문화권, 크리스트교 문화권처럼 문화권의 이름을 결정짓는 데 큰 영향을 미치는 이 요소는 무엇인가? (한글 2글자)</p>
+      <div class="input-row">
+        <input type="text" id="answer-4" placeholder="답을 입력하세요">
+        <button onclick="checkAnswer(4)">확인</button>
+      </div>
+      <p class="feedback" id="feedback-4"></p>
+      <button class="ghost" onclick="toggleHint(4)">힌트 보기</button>
+      <p class="hint" id="hint-4">이슬람교, 크리스트교, 힌두교처럼 각 문화권의 이름 앞에 붙는 단어입니다.</p>
+      <div class="code-frag" id="code-4">09</div>
+    </div>
+  </div>
+
+  <!-- 최종 금고 -->
+  <div class="screen" id="screen-final">
+    <div class="card vault">
+      <p class="eyebrow">Final Vault</p>
+      <p class="question">암호 조각 5개를 순서대로 모아 10자리 코드를 완성하고 입력하라</p>
+      <div class="vault-code-display" id="collected-code">__ __ __ __ __</div>
+      <div class="input-row" style="max-width:320px;margin:0 auto 8px;">
+        <input type="text" id="final-answer" placeholder="10자리 코드 입력">
+        <button onclick="checkFinal()">열기</button>
+      </div>
+      <p class="feedback" id="feedback-final"></p>
+
+      <div class="door-wrap" id="door-wrap">
+        <div class="door left" id="door-left"><div class="door-ring"></div></div>
+        <div class="door right" id="door-right"><div class="door-ring"></div></div>
+        <div class="success-msg" id="success-msg">
+          <svg class="snack-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="50" cy="88" rx="30" ry="5" fill="#0d0f16"/>
+            <circle cx="30" cy="55" r="18" fill="#e0b84a"/>
+            <circle cx="24" cy="49" r="2.6" fill="#7a531a"/>
+            <circle cx="35" cy="47" r="2.2" fill="#7a531a"/>
+            <circle cx="30" cy="60" r="2.4" fill="#7a531a"/>
+            <circle cx="38" cy="58" r="2" fill="#7a531a"/>
+            <path d="M62 30 L70 55 L54 55 Z" fill="#3fa88f"/>
+            <rect x="58" y="55" width="12" height="18" rx="2" fill="#3fa88f"/>
+            <rect x="56" y="24" width="16" height="7" rx="3" fill="#c9a227"/>
+            <rect x="20" y="70" width="60" height="6" rx="3" fill="#c9a227"/>
+            <path d="M20 73 q30 12 60 0" fill="none" stroke="#c9a227" stroke-width="2"/>
+          </svg>
+          <span>세계와 인간 탐구실 탈출 성공</span>
+          <span class="reward-note">선생님께 이 화면을 보여주고 간식을 받아가세요</span>
+        </div>
+      </div>
+
+      <div class="final-list">
+        <p><b>오늘 배운 개념 정리</b></p>
+        <p>· 행복의 조건 - 정주환경</p>
+        <p>· 자연환경과 지형 - 환태평양 조산대</p>
+        <p>· 세계의 기후 - 열대우림기후</p>
+        <p>· 기후와 생활양식 - 고상가옥</p>
+        <p>· 문화와 문화권 - 종교에 따른 구분</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const stageAnswers = [
+    ["정주환경","질높은정주환경","정주 환경"],
+    ["환태평양조산대","불의고리","환태평양화산대","환태평양조산띠"],
+    ["열대우림기후","열대우림"],
+    ["고상가옥","고상 가옥"],
+    ["종교"]
+  ];
+  const codeFragments = ["07","16","23","11","09"];
+  const TOTAL = codeFragments.length;
+  const solved = new Array(TOTAL).fill(false);
+  let startTime = null;
+  let timerInterval = null;
+
+  function normalize(s){
+    return s.replace(/\s+/g,'').toLowerCase();
+  }
+
+  function goTo(stageIndex){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    if(stageIndex===0){
+      document.getElementById('screen-intro').classList.remove('active');
+      startTimer();
+    }
+    if(stageIndex>=1 && stageIndex<=TOTAL){
+      document.getElementById('screen-'+stageIndex).classList.add('active');
+    } else if(stageIndex===TOTAL+1){
+      document.getElementById('screen-final').classList.add('active');
+      updateCollectedCode();
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function startTimer(){
+    startTime = Date.now();
+    timerInterval = setInterval(()=>{
+      const elapsed = Math.floor((Date.now()-startTime)/1000);
+      const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+      const s = String(elapsed%60).padStart(2,'0');
+      document.getElementById('timer').textContent = m+':'+s;
+    },1000);
+  }
+
+  function toggleHint(i){
+    document.getElementById('hint-'+i).classList.toggle('show');
+  }
+
+  function checkAnswer(i){
+    const input = document.getElementById('answer-'+i);
+    const val = normalize(input.value);
+    const fb = document.getElementById('feedback-'+i);
+    const correct = stageAnswers[i].some(a=>normalize(a)===val);
+
+    if(val===''){return;}
+
+    if(correct){
+      solved[i]=true;
+      fb.textContent = '정답입니다. 암호 조각을 획득했습니다.';
+      fb.className = 'feedback right';
+      document.getElementById('code-'+i).classList.add('show');
+      document.getElementById('dials').children[i].classList.add('done');
+      input.disabled = true;
+      const btn = input.nextElementSibling;
+      btn.textContent = (i+2<=TOTAL) ? '다음 잠금장치로' : '최종 금고로';
+      btn.onclick = ()=> goTo(i+2<=TOTAL ? i+2 : TOTAL+1);
+    } else {
+      fb.textContent = '틀렸습니다. 다시 확인해 보세요.';
+      fb.className = 'feedback wrong shake';
+      input.parentElement.classList.add('shake');
+      setTimeout(()=>input.parentElement.classList.remove('shake'),350);
+    }
+  }
+
+  function buildDials(){
+    const dialsEl = document.getElementById('dials');
+    for(let i=0;i<TOTAL;i++){
+      const d = document.createElement('div');
+      d.className='dial';
+      dialsEl.appendChild(d);
+    }
+  }
+  buildDials();
+
+  function updateCollectedCode(){
+    const parts = codeFragments.map((c,i)=> solved[i] ? c : '__');
+    document.getElementById('collected-code').textContent = parts.join(' ');
+  }
+
+  function checkFinal(){
+    const input = document.getElementById('final-answer');
+    const fb = document.getElementById('feedback-final');
+    const val = input.value.replace(/\s+/g,'');
+    const correctCode = codeFragments.join('');
+
+    if(!solved.every(s=>s)){
+      fb.textContent = '아직 풀지 못한 잠금장치가 있습니다.';
+      fb.className = 'feedback wrong';
+      return;
+    }
+
+    if(val === correctCode){
+      fb.textContent = '';
+      clearInterval(timerInterval);
+      document.getElementById('door-left').classList.add('open');
+      document.getElementById('door-right').classList.add('open');
+      setTimeout(()=>{
+        document.getElementById('success-msg').classList.add('show');
+      },300);
+    } else {
+      fb.textContent = '코드가 일치하지 않습니다. 조각 순서를 다시 확인하세요.';
+      fb.className = 'feedback wrong shake';
+    }
+  }
+</script>
+</body>
+</html>
